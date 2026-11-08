@@ -74,4 +74,11 @@
 [01-11-2026 08:20:35][19 - Mexico_City_Grand_Prix] - Trained Random Forest model on new datas
 [01-11-2026 08:22:57][19 - Mexico_City_Grand_Prix] - Post-quali complete: Mexico_City_Grand_Prix R19 — hybrid FastF1 + FIA grid
 [01-11-2026 08:22:58][19 - Mexico_City_Grand_Prix] - Race Prediction Generated
-[06-11-2026 18:52:50][19 - Mexico_City_Grand_Prix] - Performed post race routines: Calculated Errors
+[06-11-2026 18:52:50][19 - Mexico_City_Grand_Prix] - Performed post race routines: Calculated Errors[08-11-2026 12:06:07][20 - São_Paulo_Grand_Prix] - Generated Training dataset: Updated files oracle_v1.csv and pickle file
+
+[08-11-2026 12:17:11][20 - São_Paulo_Grand_Prix] - Generated Training dataset: Updated files oracle_v1.csv and pickle file
+[08-11-2026 12:17:19][20 - São_Paulo_Grand_Prix] - Generated Feature Dataset: oracle_v2.csv — years [2022, 2023, 2024, 2025, 2026]
+[08-11-2026 12:17:19][20 - São_Paulo_Grand_Prix] - Generated Training Dataset
+[08-11-2026 12:17:22][20 - São_Paulo_Grand_Prix] - Trained Random Forest model on new datas
+[08-11-2026 12:21:24][20 - São_Paulo_Grand_Prix] - Post-quali complete: São_Paulo_Grand_Prix R20 — FastF1 + manual starting grid
+[08-11-2026 12:21:31][20 - São_Paulo_Grand_Prix] - Race Prediction Generated

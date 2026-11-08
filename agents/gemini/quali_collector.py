@@ -27,8 +27,15 @@ AGENT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = AGENT_DIR.parent.parent
 ENV_FILE = AGENT_DIR / ".env"
 
-DEFAULT_MODEL = "gemini-2.5-flash"
-FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
+DEFAULT_MODEL = "gemini-flash-lite-latest"
+FALLBACK_MODELS = [
+    "gemini-flash-lite-latest",
+    "gemini-3.5-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3-flash-preview",
+]
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 
@@ -101,8 +108,12 @@ def call_gemini_api(
     Supports Google Search grounding for realtime F1 session data and
     automatically retries candidate models if needed.
     """
-    # Build candidate model list with specified model first
-    candidate_models = [model] + [m for m in FALLBACK_MODELS if m != model]
+    # Build candidate model list with specified model first (deduplicated)
+    raw_candidates = [model] + FALLBACK_MODELS
+    candidate_models = []
+    for c in raw_candidates:
+        if c and c not in candidate_models:
+            candidate_models.append(c)
 
     last_error = None
 
@@ -129,12 +140,13 @@ def call_gemini_api(
             payload["tools"] = [{"googleSearch": {}}]
 
         try:
-            resp = requests.post(url, headers=headers, json=payload, timeout=45)
+            resp = requests.post(url, headers=headers, json=payload, timeout=30)
 
-            # If search grounding fails (e.g. 400 Bad Request on certain model/tier), retry without tools
-            if resp.status_code == 400 and use_grounding:
+            # If search grounding fails (e.g. 400 Bad Request, 429 Quota Exceeded for search tool),
+            # immediately strip tools and retry plain generateContent on this model
+            if resp.status_code != 200 and "tools" in payload:
                 payload.pop("tools", None)
-                resp = requests.post(url, headers=headers, json=payload, timeout=45)
+                resp = requests.post(url, headers=headers, json=payload, timeout=30)
 
             if resp.status_code == 200:
                 data = resp.json()
@@ -146,13 +158,11 @@ def call_gemini_api(
                     if full_text:
                         return full_text
             else:
-                last_error = f"HTTP {resp.status_code}: {resp.text}"
-                # If model not found (404), continue to next candidate model
-                if resp.status_code == 404:
-                    continue
+                last_error = f"Model '{candidate}' HTTP {resp.status_code}: {resp.text}"
+                continue
 
         except Exception as e:
-            last_error = str(e)
+            last_error = f"Model '{candidate}' request exception: {e}"
             continue
 
     raise RuntimeError(
@@ -267,12 +277,32 @@ Return ONLY a valid JSON object matching this schema:
     if isinstance(data, list) and len(data) > 0:
         data = data[0]
 
+    gp_name = (
+        data.get("gp_name")
+        or data.get("grand_prix")
+        or data.get("event_name")
+        or data.get("race")
+        or "Unknown Grand Prix"
+    )
+    round_no = int(data.get("round_number") or data.get("round") or 0)
+    quali_status = (
+        data.get("quali_status")
+        or data.get("qualifying_status")
+        or data.get("status")
+        or "Unknown"
+    )
+    is_finished = bool(
+        data.get("is_finished", False)
+        or any(k in str(quali_status).lower() for k in ("finish", "complete", "conclude"))
+    )
+    details = data.get("details") or data.get("description") or ""
+
     return {
-        "gp_name": data.get("gp_name", "Unknown Grand Prix"),
-        "round_number": int(data.get("round_number", 0)),
-        "quali_status": data.get("quali_status", "Unknown"),
-        "is_finished": bool(data.get("is_finished", False) or "finish" in str(data.get("quali_status", "")).lower()),
-        "details": data.get("details", "")
+        "gp_name": gp_name,
+        "round_number": round_no,
+        "quali_status": quali_status,
+        "is_finished": is_finished,
+        "details": details
     }
 
 
@@ -311,19 +341,26 @@ Target Event: {gp_name} (Round {round_number}).
 
 Retrieve the complete official Qualifying classification and Starting Grid for all 20 to 22 participating drivers.
 
-You MUST provide:
-1. 'QualiPosition': The exact qualified position achieved in the Saturday qualifying session (Q1/Q2/Q3) before any penalties.
-2. 'GridPosition': The final official starting grid position for the race after applying ALL FIA grid penalties (engine changes, gearbox changes, driving reprimands, pit lane starts).
-3. 'Driver': 3-letter driver code (e.g. VER, NOR, LEC, HAM, RUS, PIA, ANT, SAI, ALB, ALO, etc.).
-4. 'Team': Constructor name.
+Match the official FastF1 API and Slipstream Oracle schema. You MUST provide for each driver:
+1. 'Driver' / 'Abbreviation': Official 3-letter driver code (e.g. VER, NOR, LEC, HAM, RUS, PIA, ANT, SAI, ALB, ALO, etc.).
+2. 'Team' / 'TeamName': Official Constructor name.
+3. 'QualiPosition' / 'Position': The exact qualified position achieved in the Saturday qualifying session (Q1/Q2/Q3) before any penalties.
+4. 'GridPosition': The final official starting grid position for the race after applying ALL FIA grid penalties (engine changes, gearbox changes, driving reprimands, pit lane starts).
+5. 'Q1', 'Q2', 'Q3': Best lap time strings achieved in each qualifying segment if available (e.g. "1:10.512", or null/empty).
 
 Output MUST be a JSON array of objects:
 [
   {{
     "Driver": "VER",
+    "Abbreviation": "VER",
     "Team": "Red Bull Racing",
+    "TeamName": "Red Bull Racing",
     "QualiPosition": 1,
-    "GridPosition": 1
+    "Position": 1,
+    "GridPosition": 1,
+    "Q1": "1:11.234",
+    "Q2": "1:10.890",
+    "Q3": "1:10.512"
   }},
   ...
 ]
@@ -354,10 +391,12 @@ Verify and finalize the following Starting Grid dataset for the {gp_name} (Round
 
 Check all official FIA Stewards Decision documents and Starting Grid publications:
 1. Confirm that ALL grid penalties (e.g. 5-place, 10-place, back of grid, pit-lane starts) are strictly cascaded so there are no duplicate or missing GridPosition numbers.
-2. Ensure 'QualiPosition' remains the exact pre-penalty qualifying session result.
+2. Ensure 'QualiPosition' (and 'Position') remains the exact pre-penalty qualifying session result.
 3. Ensure 'GridPosition' reflects the final, official starting order.
-4. Output must be a finalized JSON array with exact keys:
-   ["Driver", "Team", "QualiPosition", "GridPosition"]
+4. Ensure 'Driver' (and 'Abbreviation') is the official 3-letter code.
+5. Ensure 'Team' (and 'TeamName') is the constructor name.
+6. Output must be a finalized JSON array matching the FastF1 and Slipstream Oracle schema with attributes:
+   ["Driver", "Abbreviation", "Team", "TeamName", "QualiPosition", "Position", "GridPosition", "Q1", "Q2", "Q3"]
 
 Return ONLY the finalized JSON array.
 """
@@ -378,17 +417,49 @@ Return ONLY the finalized JSON array.
 
     df = pd.DataFrame(final_grid_data)
 
-    # Validate required columns
-    required_cols = ["QualiPosition", "GridPosition"]
-    for col in required_cols:
-        if col not in df.columns:
-            raise KeyError(
-                f"Missing required attribute '{col}' in model response. Columns found: {list(df.columns)}"
-            )
+    # Harmonize FastF1 API names and Slipstream Oracle names
+    # 1. Driver / Abbreviation
+    if "Driver" in df.columns and "Abbreviation" not in df.columns:
+        df["Abbreviation"] = df["Driver"]
+    elif "Abbreviation" in df.columns and "Driver" not in df.columns:
+        df["Driver"] = df["Abbreviation"]
+    elif "Driver" not in df.columns and "Abbreviation" not in df.columns:
+        raise KeyError("Neither 'Driver' nor 'Abbreviation' column found in model response.")
 
-    # Normalize numeric columns
+    # 2. QualiPosition / Position
+    if "QualiPosition" in df.columns and "Position" not in df.columns:
+        df["Position"] = df["QualiPosition"]
+    elif "Position" in df.columns and "QualiPosition" not in df.columns:
+        df["QualiPosition"] = df["Position"]
+    elif "QualiPosition" not in df.columns and "Position" not in df.columns:
+        raise KeyError("Neither 'QualiPosition' nor 'Position' column found in model response.")
+
+    # 3. GridPosition
+    if "GridPosition" not in df.columns:
+        raise KeyError("Missing required attribute 'GridPosition' in model response.")
+
+    # 4. Team / TeamName
+    if "Team" in df.columns and "TeamName" not in df.columns:
+        df["TeamName"] = df["Team"]
+    elif "TeamName" in df.columns and "Team" not in df.columns:
+        df["Team"] = df["TeamName"]
+    elif "Team" not in df.columns and "TeamName" not in df.columns:
+        df["Team"] = ""
+        df["TeamName"] = ""
+
+    # 5. Q1, Q2, Q3 optional timing columns
+    for q_col in ["Q1", "Q2", "Q3"]:
+        if q_col not in df.columns:
+            df[q_col] = None
+
+    # Normalize data types
     df["QualiPosition"] = pd.to_numeric(df["QualiPosition"], errors="coerce")
+    df["Position"] = df["QualiPosition"]
     df["GridPosition"] = pd.to_numeric(df["GridPosition"], errors="coerce")
+    df["Driver"] = df["Driver"].astype(str).str.strip().str.upper()
+    df["Abbreviation"] = df["Driver"]
+    df["Team"] = df["Team"].astype(str).str.strip()
+    df["TeamName"] = df["Team"]
 
     # Sort sequentially by final starting grid position
     df = df.sort_values("GridPosition", ascending=True).reset_index(drop=True)
@@ -435,15 +506,20 @@ def display_grid_table(df: pd.DataFrame, gp_name: str) -> None:
 # MAIN COLLECTOR INTERFACE
 # ==============================================================================
 
-def collect_realtime_quali_data(auto_approve: bool = False) -> Optional[pd.DataFrame]:
+def collect_realtime_quali_data(
+    gp_name: Optional[str] = None,
+    round_number: Optional[int] = None,
+    auto_approve: bool = False
+) -> Optional[pd.DataFrame]:
     """
-    Main interactive function:
+    Main collector function:
     1. Loads Gemini API configuration from .env.
-    2. Queries Gemini to detect the current ongoing Grand Prix and Qualifying status.
-    3. Prompts user to approve/confirm the detected event.
-    4. Upon approval, retrieves the finalized qualifying and penalty-included
-       starting grid DataFrame with attributes ['QualiPosition', 'GridPosition'].
-    5. Returns the DataFrame in-memory (does not create or write any CSV files).
+    2. If gp_name and round_number are passed, targets that event directly.
+       Otherwise queries Gemini to detect the current ongoing Grand Prix.
+    3. Prompts user to approve/confirm the detected event (unless auto_approve is True).
+    4. Retrieves the finalized qualifying and penalty-included starting grid DataFrame.
+    5. Returns a DataFrame matching both FastF1 API names and Slipstream Oracle names:
+       ["Driver", "Abbreviation", "Team", "TeamName", "QualiPosition", "Position", "GridPosition", "Q1", "Q2", "Q3"].
     """
     print("\n" + "═" * 60)
     print("  SLIPSTREAM ORACLE — REALTIME QUALI AGENT (GEMINI)")
@@ -452,50 +528,55 @@ def collect_realtime_quali_data(auto_approve: bool = False) -> Optional[pd.DataF
     # 1. Load API Key
     api_key, model = load_gemini_config()
     print(f"  Connected to Google AI Studio (Model: {model})")
-    print("  Querying currently ongoing Grand Prix status ...")
 
-    # 2. Retrieve Ongoing GP Info
-    gp_info = get_current_gp_status(api_key=api_key, model=model)
+    # 2. Event resolution (direct or auto-detect)
+    if gp_name and round_number:
+        clean_gp = str(gp_name).replace("_", " ")
+        round_no = int(round_number)
+        print(f"  Target Event: {clean_gp} (Round {round_no})")
+    else:
+        print("  Querying currently ongoing Grand Prix status ...")
+        gp_info = get_current_gp_status(api_key=api_key, model=model)
+        clean_gp = gp_info["gp_name"]
+        round_no = gp_info["round_number"]
+        status_str = gp_info["quali_status"]
+        is_finished = gp_info["is_finished"]
 
-    gp_name = gp_info["gp_name"]
-    round_no = gp_info["round_number"]
-    status_str = gp_info["quali_status"]
-    is_finished = gp_info["is_finished"]
+        print("\n" + "─" * 60)
+        print("  CURRENT EVENT DETAILS (DETECTED VIA GEMINI):")
+        print(f"    Grand Prix Name   : {clean_gp}")
+        print(f"    Round Number      : {round_no}")
+        print(f"    Qualifying Status : {status_str} ({'FINISHED' if is_finished else 'IN PROGRESS / PENDING'})")
+        if gp_info.get("details"):
+            print(f"    Details           : {gp_info['details']}")
+        print("─" * 60 + "\n")
 
-    print("\n" + "─" * 60)
-    print("  CURRENT EVENT DETAILS (DETECTED VIA GEMINI):")
-    print(f"    Grand Prix Name   : {gp_name}")
-    print(f"    Round Number      : {round_no}")
-    print(f"    Qualifying Status : {status_str} ({'FINISHED' if is_finished else 'IN PROGRESS / PENDING'})")
-    if gp_info.get("details"):
-        print(f"    Details           : {gp_info['details']}")
-    print("─" * 60 + "\n")
-
-    # 3. User Approval
-    if not auto_approve:
-        approval = input("Is this ongoing Grand Prix information correct? [y/n]: ").strip().lower()
-        if approval not in ("y", "yes"):
-            print("\n  Automatic detection not approved.")
-            override = input("  Would you like to manually enter GP Name & Round Number? [y/n]: ").strip().lower()
-            if override in ("y", "yes"):
-                gp_name = input("    Enter Grand Prix Name (e.g. Austrian Grand Prix): ").strip()
-                round_no = int(input("    Enter Round Number (e.g. 8): ").strip())
-            else:
-                print("  Operation cancelled by user. Returning None.\n")
-                return None
+        # 3. User Approval if not pre-approved
+        if not auto_approve:
+            approval = input("Is this ongoing Grand Prix information correct? [y/n]: ").strip().lower()
+            if approval not in ("y", "yes"):
+                print("\n  Automatic detection not approved.")
+                override = input("  Would you like to manually enter GP Name & Round Number? [y/n]: ").strip().lower()
+                if override in ("y", "yes"):
+                    clean_gp = input("    Enter Grand Prix Name (e.g. Austrian Grand Prix): ").strip()
+                    round_no = int(input("    Enter Round Number (e.g. 8): ").strip())
+                else:
+                    print("  Operation cancelled by user. Returning None.\n")
+                    return None
 
     # 4. Fetch and finalize penalty-included grid DataFrame
     df = get_penalty_finalized_dataframe(
-        gp_name=gp_name,
+        gp_name=clean_gp,
         round_number=round_no,
         api_key=api_key,
         model=model
     )
 
     # Display final grid summary
-    display_grid_table(df, gp_name)
+    display_grid_table(df, clean_gp)
     print(f"  ✓ Successfully assembled finalized DataFrame with {len(df)} drivers.")
-    print("  ✓ Columns included:", list(df.columns))
+    print("  ✓ Columns matching FastF1 & Slipstream Oracle:")
+    print("    ", list(df.columns))
     print("  ✓ In-memory DataFrame returned without creating external CSV files.\n")
 
     return df
