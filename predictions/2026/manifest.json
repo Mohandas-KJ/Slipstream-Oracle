@@ -60,6 +60,11 @@
       "name": "Mexico City Grand Prix",
       "slug": "Mexico_City_Grand_Prix",
       "data": "Mexico_City_Grand_Prix/Final_Data.csv"
+    },
+    {
+      "name": "S\u00e3o Paulo Grand Prix",
+      "slug": "S\u00e3o_Paulo_Grand_Prix",
+      "data": "S\u00e3o_Paulo_Grand_Prix/Final_Data.csv"
     }
   ]
 }
