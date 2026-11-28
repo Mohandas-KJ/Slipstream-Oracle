@@ -1,0 +1,23 @@
+PredictedPosition,Year,RoundNumber,Race,Driver,Team,QualiPosition,GridPosition,AvgFinishLast3,AvgFinishLast5,AvgGridLast3,AvgGridLast5,AvgPointsLast3,AvgPointsLast5,PositionsGainedLastRace,FinishStdLast5,TargetFinish,PredictedFinish,RaceStatus,TargetFinish_num,Error
+1,2026,21,Las_Vegas_Grand_Prix,VER,Red Bull Racing,2.0,1.0,2.0,1.6,9.33,6.0,19.33,21.6,19.0,0.8,1,2.05,1,1.0,1.0499999999999998
+2,2026,21,Las_Vegas_Grand_Prix,NOR,McLaren,4.0,3.0,3.67,4.8,5.0,5.0,15.0,11.8,0.0,2.56,2,3.54,2,2.0,1.54
+3,2026,21,Las_Vegas_Grand_Prix,ANT,Mercedes,1.0,6.0,3.0,2.8,2.33,2.8,16.67,16.6,-3.0,1.33,4,3.86,4,4.0,0.14000000000000012
+4,2026,21,Las_Vegas_Grand_Prix,RUS,Mercedes,3.0,2.0,6.0,9.4,5.0,8.2,8.0,5.2,3.0,5.57,9,5.01,9,9.0,3.99
+5,2026,21,Las_Vegas_Grand_Prix,HAD,Red Bull Racing,5.0,4.0,6.0,6.6,5.0,9.0,8.33,7.2,2.0,2.58,15,5.4,15,15.0,9.6
+6,2026,21,Las_Vegas_Grand_Prix,LEC,Ferrari,11.0,10.0,4.67,4.0,7.0,5.4,11.33,12.8,6.0,2.19,10,6.62,10,10.0,3.38
+7,2026,21,Las_Vegas_Grand_Prix,HAM,Ferrari,12.0,11.0,5.0,4.8,8.67,6.2,10.67,11.0,11.0,2.48,7,7.26,7,7.0,0.2599999999999998
+8,2026,21,Las_Vegas_Grand_Prix,LAW,Racing Bulls,8.0,7.0,7.67,7.4,11.33,10.6,4.67,5.2,-4.0,0.8,14,7.32,14,14.0,6.68
+9,2026,21,Las_Vegas_Grand_Prix,PIA,McLaren,7.0,17.0,8.67,7.4,9.67,8.2,4.67,6.4,4.0,2.87,3,7.91,3,3.0,4.91
+10,2026,21,Las_Vegas_Grand_Prix,LIN,Racing Bulls,6.0,5.0,12.67,11.0,13.33,14.2,0.0,0.2,7.0,2.61,R,8.9,R,,
+11,2026,21,Las_Vegas_Grand_Prix,GAS,Alpine,9.0,8.0,13.67,13.6,11.33,10.0,0.33,0.2,1.0,2.73,5,10.98,5,5.0,5.98
+12,2026,21,Las_Vegas_Grand_Prix,COL,Alpine,10.0,9.0,13.67,11.4,14.67,16.0,0.0,0.0,0.0,2.94,6,11.13,6,6.0,5.130000000000001
+13,2026,21,Las_Vegas_Grand_Prix,HUL,Audi,13.0,12.0,11.67,10.8,8.33,10.0,0.33,1.0,-6.0,1.94,11,11.94,11,11.0,0.9399999999999995
+14,2026,21,Las_Vegas_Grand_Prix,CAM,Haas F1 Team,17.0,15.0,20.0,20.0,11.0,11.0,0.0,0.0,-9.0,0.0,16,13.1,16,16.0,2.9000000000000004
+15,2026,21,Las_Vegas_Grand_Prix,ALB,Williams,16.0,14.0,14.33,15.2,14.0,15.2,0.0,0.0,-6.0,2.4,W,13.37,W,,
+16,2026,21,Las_Vegas_Grand_Prix,BOR,Audi,15.0,13.0,12.33,14.0,17.67,15.4,1.33,0.8,3.0,3.41,12,13.95,12,12.0,1.9499999999999993
+17,2026,21,Las_Vegas_Grand_Prix,SAI,Williams,14.0,20.0,16.33,16.0,14.33,13.8,0.0,0.0,-7.0,2.61,8,14.58,8,8.0,6.58
+18,2026,21,Las_Vegas_Grand_Prix,ALO,Aston Martin,19.0,18.0,14.67,13.8,12.33,13.8,0.0,0.8,-4.0,3.37,19,15.2,19,19.0,3.8000000000000007
+19,2026,21,Las_Vegas_Grand_Prix,BEA,Haas F1 Team,22.0,22.0,14.33,13.6,11.0,12.0,0.0,0.0,-11.0,2.87,13,15.37,13,13.0,2.369999999999999
+20,2026,21,Las_Vegas_Grand_Prix,PER,Cadillac,18.0,16.0,17.67,17.8,20.0,19.4,0.0,0.0,4.0,1.17,R,15.64,R,,
+21,2026,21,Las_Vegas_Grand_Prix,STR,Aston Martin,20.0,21.0,13.33,14.8,19.0,18.4,0.0,0.0,7.0,2.4,17,16.1,17,17.0,0.8999999999999986
+22,2026,21,Las_Vegas_Grand_Prix,BOT,Cadillac,21.0,19.0,17.67,18.0,19.0,18.8,0.0,0.0,-1.0,1.1,18,16.67,18,18.0,1.3299999999999983
