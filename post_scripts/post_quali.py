@@ -464,6 +464,10 @@ def main():
 
     print_grid(df_updated)
 
+    if input("Final Check: Final Grid ok? [y/n]: ").strip().lower() == "n":
+        print("Problem with Grid. Rerun the script")
+        sys.exit(1)
+
     print(f"  ✓  Saved → {CSV_PATH}")
     print(f"  Next: run race_predictor.py on race day\n")
 
