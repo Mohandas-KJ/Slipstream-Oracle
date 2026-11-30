@@ -13,6 +13,7 @@ from Generals import streamlib
 from sliplog import logs
 
 # CONFIG
+PRESENT_LOC = f"predictions/2026/{streamlib.get_eventname(streamlib.get_current_gp_no())}/Predicted.csv"
 COMPLETED_TAB = "catalog/2026/completed.json" # Hardcoded Year for now
 ROUND_MAP = "catalog/2026/Schedule.csv"
 DATA_DIR = Path("data/2026")
@@ -189,12 +190,13 @@ def store_error(round_no, mean_error):
 if __name__ == "__main__":
 
     
-    LOCATION = input("Prediction File (Relative): ")
-    df = read_prediction(LOCATION)
+    #LOCATION = input("Prediction File (Relative): ")
+    print(f"Location: {PRESENT_LOC}")
+    df = read_prediction(PRESENT_LOC)
     print("Prediction File Loaded!\n")
 
     print("Loading Race data....")
-    file = get_post_position_calc_error(get_race_result(streamlib.get_current_gp_no()),df,LOCATION)
+    file = get_post_position_calc_error(get_race_result(streamlib.get_current_gp_no()),df,PRESENT_LOC)
     mark_manifest(streamlib.get_current_gp_no())
 
     error = calculate_error(file)

@@ -70,6 +70,11 @@
       "name": "Las Vegas Grand Prix",
       "slug": "Las_Vegas_Grand_Prix",
       "data": "Las_Vegas_Grand_Prix/Final_Data.csv"
+    },
+    {
+      "name": "Qatar Grand Prix",
+      "slug": "Qatar_Grand_Prix",
+      "data": "Qatar_Grand_Prix/Final_Data.csv"
     }
   ]
 }
