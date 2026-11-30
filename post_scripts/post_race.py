@@ -8,7 +8,7 @@ This Script is used to evaluate post Race Scenario
 # Imports
 import pandas as pd
 from pathlib import Path
-import json,fastf1
+import json,fastf1,os
 from Generals import streamlib
 from sliplog import logs
 
@@ -17,6 +17,7 @@ COMPLETED_TAB = "catalog/2026/completed.json" # Hardcoded Year for now
 ROUND_MAP = "catalog/2026/Schedule.csv"
 DATA_DIR = Path("data/2026")
 MANIFEST_PATH = "predictions/2026/manifest.json"
+ERROR_DB = "predictions/2026/Error_Hist/Error_db.csv"
 
 def read_prediction(location):
     df = pd.read_csv(location)
@@ -171,6 +172,19 @@ def get_post_event_data(round_no):
             R_Results.to_csv(Target_path / "race_results.csv",index=False)
             print("Race Results Saved!")
 
+def store_error(round_no, mean_error):
+
+    # Create a single-row DataFrame
+    df = pd.DataFrame(
+        {"Round No": [round_no], "Name": [streamlib.get_eventname(round_no)], "Mean Error": [mean_error]}
+    )
+
+    # Check if the file already exists to avoid repeating headers
+    file_exists = os.path.isfile(ERROR_DB)
+
+    # Append without writing the DataFrame index
+    df.to_csv(ERROR_DB, mode="a", index=False, header=not file_exists)
+
         
 if __name__ == "__main__":
 
@@ -185,6 +199,7 @@ if __name__ == "__main__":
 
     error = calculate_error(file)
     print(f"The Average Error: {error}\n")
+    store_error(streamlib.get_current_gp_no(),error)
     logs.write("Performed post race routines: Calculated Errors")
 
     print(f"{df["Race"].unique()[0]} is marked as completed!")
