@@ -97,3 +97,9 @@
 [29-11-2026 09:34:17][22 - Qatar_Grand_Prix] - Post-quali complete: Qatar_Grand_Prix R22 — FastF1 + manual starting grid
 [29-11-2026 09:34:19][22 - Qatar_Grand_Prix] - Race Prediction Generated
 [30-11-2026 12:29:49][22 - Qatar_Grand_Prix] - Performed post race routines: Calculated Errors
+[06-12-2026 08:56:58][23 - Abu_Dhabi_Grand_Prix] - Generated Training dataset: Updated files oracle_v1.csv and pickle file
+[06-12-2026 08:57:06][23 - Abu_Dhabi_Grand_Prix] - Generated Feature Dataset: oracle_v2.csv — years [2022, 2023, 2024, 2025, 2026]
+[06-12-2026 08:57:06][23 - Abu_Dhabi_Grand_Prix] - Generated Training Dataset
+[06-12-2026 08:57:22][23 - Abu_Dhabi_Grand_Prix] - Trained Random Forest model on new datas
+[06-12-2026 08:58:23][23 - Abu_Dhabi_Grand_Prix] - Post-quali complete: Abu_Dhabi_Grand_Prix R23 — FastF1 + manual starting grid
+[06-12-2026 08:58:25][23 - Abu_Dhabi_Grand_Prix] - Race Prediction Generated
