@@ -2,9 +2,9 @@
 
 <br/>
 
-```
-S L I P S T R E A M   O R A C L E
-```
+<p align="center">
+  <img src="website/assets/Slipstream_Oracle.png" alt="SpyCam Icon">
+</p>
 
 **Formula 1 Race Prediction Engine**
 
