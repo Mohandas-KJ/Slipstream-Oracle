@@ -75,6 +75,11 @@
       "name": "Qatar Grand Prix",
       "slug": "Qatar_Grand_Prix",
       "data": "Qatar_Grand_Prix/Final_Data.csv"
+    },
+    {
+      "name": "Abu Dhabi Grand Prix",
+      "slug": "Abu_Dhabi_Grand_Prix",
+      "data": "Abu_Dhabi_Grand_Prix/Final_Data.csv"
     }
   ]
 }
